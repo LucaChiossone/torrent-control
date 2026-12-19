@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#164d68">
+  <meta name="description" content="Bluetooth controls for the Torrent fan and four NeoPixels.">
+  <title>Torrent · Device control</title>
+  <style>:root {
+  --color-primary:#164d68; --color-primary-hover:#103c53; --color-background:#eaf0f4;
+  --color-surface:#ffffff; --color-text:#193141; --color-muted:#526775;
+  --color-border:#cad7e0; --color-accent:#087f8c; --color-error:#a12f32;
+  --color-error-bg:#fff2f0; --color-focus:#176cda; --color-tint:#f1f7fa;
+  --scroll-thumb:#8296a6; --scroll-track:#eaf0f4; --scroll-hover:#5a7589; --scroll-active:#164d68;
+  --radius-panel:22px; --radius-control:12px; --space-panel:28px;
+  --font-body:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;
+  --font-display:'Avenir Next','Trebuchet MS',sans-serif;
+  --font-data:'SFMono-Regular',Consolas,monospace;
+  color-scheme:light; font-family:var(--font-body); color:var(--color-text); background:var(--color-background);
+  scrollbar-color:var(--scroll-thumb) var(--scroll-track); scrollbar-width:auto;
+}
+* { box-sizing:border-box; scrollbar-color:var(--scroll-thumb) var(--scroll-track); }
+::-webkit-scrollbar { width:12px; height:12px; } ::-webkit-scrollbar-track { background:var(--scroll-track); }
+::-webkit-scrollbar-thumb { background:var(--scroll-thumb); border:3px solid var(--scroll-track); border-radius:10px; }
+::-webkit-scrollbar-thumb:hover { background:var(--scroll-hover); } ::-webkit-scrollbar-thumb:active { background:var(--scroll-active); }
+body { margin:0; font-size:16px; line-height:1.5; } main { width:min(100% - 48px,1080px); margin:0 auto; padding:36px 0 max(32px,env(safe-area-inset-bottom)); }
+button,input,summary { font:inherit; } button,summary,input[type=range],input[type=color] { cursor:pointer; }
+button { color:inherit; } button:disabled,input:disabled { cursor:not-allowed; } fieldset:disabled { opacity:.52; }
+button:disabled { opacity:.55; } button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible { outline:3px solid var(--color-focus); outline-offset:4px; }
+button { transition:background .15s, border-color .15s, transform .15s; } button:active:not(:disabled) { transform:translateY(1px); }
+button:hover:not(:disabled) { border-color:var(--color-primary); }
+h1,h2,p { margin:0; } h1,h2 { font-family:var(--font-display); } h1 { font-size:35px; line-height:1.2; letter-spacing:-1.7px; }
+h2 { font-size:23px; line-height:1.25; letter-spacing:-.6px; } p { color:var(--color-muted); }
+.eyebrow { display:block; color:var(--color-muted); font-size:11px; text-transform:uppercase; letter-spacing:1.7px; font-weight:700; margin-bottom:5px; }
+.masthead { display:flex; justify-content:space-between; align-items:center; margin-bottom:28px; gap:16px; }
+.brand { display:flex; align-items:center; gap:14px; } .brand svg { width:43px; height:43px; fill:none; stroke:var(--color-primary); stroke-width:3; stroke-linecap:round; }
+.connection-badge { padding:8px 13px; border:1px solid var(--color-border); border-radius:999px; font-size:13px; font-weight:600; background:var(--color-surface); white-space:nowrap; }
+.connection-badge.live { background:var(--color-primary); color:white; border-color:var(--color-primary); }
+.connection-panel { display:flex; justify-content:space-between; gap:24px; align-items:center; padding:24px 28px; background:var(--color-primary); color:white; border-radius:var(--radius-panel); }
+.connection-panel h2 { font-size:23px; } .connection-panel p { color:#d5e5ed; font-size:14px; margin-top:7px; }
+.connection-actions { display:flex; flex-direction:column; gap:8px; flex-shrink:0; min-width:160px; }
+.button { border:1px solid var(--color-border); border-radius:var(--radius-control); padding:11px 18px; font-weight:600; min-height:46px; background:var(--color-surface); }
+.button.primary { background:white; color:var(--color-primary); border-color:white; } .button.primary:hover:not(:disabled) { background:#dcebf3; }
+.button.secondary { background:transparent; } .button.secondary:hover:not(:disabled) { background:var(--color-tint); }
+.connection-panel .secondary { color:white; border-color:#7293a6; } .connection-panel .secondary:hover:not(:disabled) { background:var(--color-primary-hover); }
+.button.compact { padding:8px 12px; min-height:42px; font-size:13px; }
+.notice { min-height:50px; padding:13px 4px; color:var(--color-muted); font-size:14px; }
+.notice.error { color:var(--color-error); background:var(--color-error-bg); padding:13px 16px; border-radius:var(--radius-control); margin:8px 0; }
+.workspace { display:grid; grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr); gap:20px; }
+.panel { min-width:0; background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-panel); padding:var(--space-panel); }
+.section-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:23px; }
+.small-label { color:var(--color-muted); font-size:11px; text-align:right; }
+fieldset { margin:0; padding:0; border:0; min-width:0; }
+.fan-display { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:10px 0 30px; }
+.fan-art { width:46%; max-width:160px; flex-shrink:0; fill:var(--color-tint); stroke:var(--color-border); stroke-width:2; }
+.fan-art #fanBlades { fill:var(--color-primary); stroke:none; } .fan-art .hub { fill:var(--color-accent); stroke:var(--color-surface); stroke-width:3; }
+.reading { text-align:right; } .reading output { font-family:var(--font-display); font-size:76px; font-weight:500; line-height:1; letter-spacing:-6px; white-space:nowrap; }
+.reading output span { font-size:28px; letter-spacing:-1px; margin-left:3px; } .reading p { font-size:12px; margin-top:10px; }
+input[type=range] { width:100%; height:40px; margin:0; accent-color:var(--color-primary); background:transparent; touch-action:pan-y; }
+.range-ends { display:flex; justify-content:space-between; font-size:12px; color:var(--color-muted); }
+.fan-presets { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; margin:21px 0 18px; }
+.fan-presets button { min-height:44px; background:var(--color-tint); border:1px solid var(--color-border); border-radius:var(--radius-control); font-family:var(--font-data); font-size:13px; }
+.fan-presets button[aria-pressed=true] { background:var(--color-primary); color:white; border-color:var(--color-primary); }
+.helper { font-size:12px; line-height:1.65; } .applied-line { display:flex; justify-content:space-between; gap:12px; border-top:1px solid var(--color-border); margin-top:22px; padding-top:17px; font-size:12px; color:var(--color-muted); }
+.applied-line strong { font-family:var(--font-data); font-weight:500; }
+.led-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+.led-tile { padding:14px 4px 11px; display:flex; flex-direction:column; align-items:center; gap:10px; border:1px solid var(--color-border); border-radius:16px; background:var(--color-tint); font-size:12px; }
+.led-tile[aria-pressed=true] { border-color:var(--color-primary); outline:2px solid var(--color-primary); outline-offset:-2px; }
+.led-tile small { font-family:var(--font-data); font-size:9px; color:var(--color-muted); }
+.led-lens { width:37px; height:37px; border:5px solid white; outline:1px solid var(--color-border); background:var(--led,#000000); border-radius:50%; }
+.editor-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:20px 0 16px; }
+.editor-heading span { font-size:11px; color:var(--color-muted); }
+#allLeds[aria-pressed=true] { color:var(--color-primary); border-color:var(--color-primary); background:var(--color-tint); }
+.color-editor { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.color-editor label { font-size:14px; } .color-editor label span { display:block; font:11px var(--font-data); color:var(--color-muted); margin-top:4px; }
+input[type=color] { width:80px; height:48px; border:1px solid var(--color-border); background:var(--color-tint); border-radius:var(--radius-control); padding:4px; }
+.swatches { display:flex; justify-content:space-between; gap:9px; margin:17px 0 21px; }
+.swatches button { flex:1; min-width:0; max-width:44px; height:44px; border:1px solid var(--color-border); border-radius:var(--radius-control); background:var(--swatch); }
+.brightness-heading { display:flex; justify-content:space-between; font-size:13px; } .brightness-heading output { font-family:var(--font-data); }
+.scenes { margin-top:20px; } .scene-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+.scene-grid button { display:flex; align-items:center; gap:13px; text-align:left; padding:16px; border:1px solid var(--color-border); border-radius:var(--radius-control); background:var(--color-tint); }
+.scene-grid i { width:20px; height:20px; border-radius:50%; background:var(--swatch); border:1px solid var(--color-border); flex-shrink:0; }
+.scene-grid button>span:last-child { margin-left:auto; color:var(--color-muted); } .scene-grid strong { display:block; font-size:11px; font-weight:400; color:var(--color-muted); margin-top:3px; }
+footer { display:flex; justify-content:space-between; gap:16px; color:var(--color-muted); font-size:11px; padding:20px 3px; }
+.setup { border-top:1px solid var(--color-border); padding:16px 3px; color:var(--color-muted); font-size:12px; } .setup summary { padding:4px 0; }
+.setup p { margin-top:12px; max-width:84ch; } .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+.skip { position:absolute; top:-80px; left:20px; background:white; color:var(--color-primary); padding:12px; z-index:10; } .skip:focus { top:10px; }
+@media(max-width:760px) { main { width:calc(100% - 32px); padding-top:22px; } .workspace { grid-template-columns:1fr; } .connection-panel { align-items:stretch; flex-direction:column; gap:18px; padding:23px; } .connection-actions { flex-direction:row; } .connection-actions button { flex:1; } .scene-grid { grid-template-columns:1fr; } .fan-display { justify-content:center; gap:38px; padding-bottom:16px; } .reading { min-width:150px; } .fan-art { max-width:135px; } .fan-panel .section-heading { margin-bottom:9px; } .panel { --space-panel:23px; } }
+@media(max-width:380px) { main { width:calc(100% - 24px); } .panel { --space-panel:17px; } h2 { font-size:21px; } .led-strip { gap:6px; } .led-tile small { font-size:8px; } .editor-heading { gap:6px; } .reading { min-width:0; } .reading output { font-size:64px; } .fan-display { gap:20px; } .connection-actions button { min-width:0; padding-inline:10px; font-size:14px; } footer { flex-direction:column; gap:5px; } }
+@media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; animation:none!important; } }
+@media(forced-colors:active) { :root,* { scrollbar-color:auto; } button,input,.led-lens { border:1px solid ButtonText; } }
+</style>
+</head>
+<body>
+  <a class="skip" href="#controls">Skip to controls</a>
+  <main>
+    <header class="masthead">
+      <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 11h19c10 0 10 12 2 12h-7M4 20h8M4 29h20c8 0 8-9 2-9"/></svg><div><span class="eyebrow">Device control</span><h1>Torrent</h1></div></div>
+      <span class="connection-badge" id="connectionBadge">Disconnected</span>
+    </header>
+    <section class="connection-panel" aria-labelledby="connectHeading">
+      <div><h2 id="connectHeading">Your controls, over Bluetooth.</h2><p id="connectionHelp">Power on your ESP32, then connect to Torrent-C3.</p></div>
+      <div class="connection-actions"><button id="connect" class="button primary">Connect device</button><button id="demo" class="button secondary">Try demo</button></div>
+    </section>
+    <div class="notice" id="notice" role="status" aria-live="polite">Connect in Bluefy to control your device. Demo changes stay on this screen.</div>
+    <div class="workspace" id="controls">
+      <section class="panel fan-panel" aria-labelledby="fanHeading">
+        <div class="section-heading"><div><span class="eyebrow">Air</span><h2 id="fanHeading">Fan speed</h2></div><span class="small-label">ARCTIC S8038-10K</span></div>
+        <div class="fan-display">
+          <svg class="fan-art" viewBox="0 0 160 160" aria-hidden="true"><rect x="8" y="8" width="144" height="144" rx="22"/><circle cx="80" cy="80" r="58"/><g id="fanBlades"><path d="M79 68C41 21 95 10 105 38c5 14-6 26-19 33Z"/><path d="M92 79c47-38 58 16 30 26-14 5-26-6-33-19Z"/><path d="M81 92c38 47-16 58-26 30-5-14 6-26 19-33Z"/><path d="M68 81C21 119 10 65 38 55c14-5 26 6 33 19Z"/></g><circle class="hub" cx="80" cy="80" r="14"/></svg>
+          <div class="reading"><output id="fanValue" for="fan">50<span>%</span></output><p>PWM command</p></div>
+        </div>
+        <fieldset id="fanControls" disabled><legend class="sr-only">Fan controls</legend>
+          <label class="sr-only" for="fan">Fan PWM percentage</label><input id="fan" type="range" min="0" max="100" step="1" value="50" aria-describedby="fanHelp">
+          <div class="range-ends"><span>Minimum</span><span>Full speed</span></div>
+          <div class="fan-presets" aria-label="Fan speed presets"><button data-fan="25">25%</button><button data-fan="50">50%</button><button data-fan="75">75%</button><button data-fan="100">100%</button></div>
+        </fieldset>
+        <p class="helper" id="fanHelp">0% is the fan's minimum command; it may keep spinning. RPM and airflow are not measured.</p>
+        <div class="applied-line"><span>Last confirmed</span><strong id="confirmedFan">—</strong></div>
+      </section>
+      <section class="panel light-panel" aria-labelledby="lightHeading">
+        <div class="section-heading"><div><span class="eyebrow">Light</span><h2 id="lightHeading">Four LEDs. Your colors.</h2></div><button id="ledOff" class="button compact secondary" disabled>LEDs off</button></div>
+        <fieldset id="lightControls" disabled><legend class="sr-only">LED controls</legend>
+          <div class="led-strip" aria-label="Select an LED to edit">
+            <button class="led-tile" data-led="0" aria-pressed="false"><span class="led-lens"></span><span>LED 1</span><small>#000000</small></button>
+            <button class="led-tile" data-led="1" aria-pressed="false"><span class="led-lens"></span><span>LED 2</span><small>#000000</small></button>
+            <button class="led-tile" data-led="2" aria-pressed="false"><span class="led-lens"></span><span>LED 3</span><small>#000000</small></button>
+            <button class="led-tile" data-led="3" aria-pressed="false"><span class="led-lens"></span><span>LED 4</span><small>#000000</small></button>
+          </div>
+          <div class="editor-heading"><button id="allLeds" class="button compact secondary" aria-pressed="true">All LEDs together</button><span id="targetLabel">Editing all four</span></div>
+          <div class="color-editor"><label for="color">Choose color <span id="colorHex">#000000</span></label><input id="color" type="color" value="#000000" aria-describedby="targetLabel"></div>
+          <div class="swatches" aria-label="Color presets">
+            <button data-color="#22c5d1" style="--swatch:#22c5d1" aria-label="Teal"></button><button data-color="#307ef4" style="--swatch:#307ef4" aria-label="Blue"></button><button data-color="#9659ef" style="--swatch:#9659ef" aria-label="Purple"></button><button data-color="#f24772" style="--swatch:#f24772" aria-label="Pink"></button><button data-color="#ffb62e" style="--swatch:#ffb62e" aria-label="Amber"></button><button data-color="#ffffff" style="--swatch:#ffffff" aria-label="White"></button>
+          </div>
+          <div class="brightness-heading"><label for="brightness">LED brightness</label><output id="brightnessValue" for="brightness">10%</output></div>
+          <input id="brightness" type="range" min="0" max="25" step="1" value="10" aria-describedby="brightnessHelp">
+          <p class="helper" id="brightnessHelp">Maximum 25% for the current 3.3V power wiring.</p>
+        </fieldset>
+      </section>
+    </div>
+    <section class="scenes panel" aria-labelledby="sceneHeading"><div class="section-heading"><div><span class="eyebrow">One tap</span><h2 id="sceneHeading">Fan + lights together</h2></div><span class="small-label">Changes both controls</span></div>
+      <fieldset id="sceneControls" disabled><legend class="sr-only">Combined presets</legend><div class="scene-grid"><button data-scene="cool"><i style="--swatch:#22c5d1"></i><span>Cool<strong>40% fan · teal</strong></span><span aria-hidden="true">↗</span></button><button data-scene="warm"><i style="--swatch:#ffb62e"></i><span>Warm<strong>60% fan · amber</strong></span><span aria-hidden="true">↗</span></button><button data-scene="white"><i style="--swatch:#ffffff"></i><span>White<strong>80% fan · white</strong></span><span aria-hidden="true">↗</span></button></div></fieldset>
+    </section>
+    <footer><span id="syncStatus" role="status" aria-live="polite">No device connected</span><span>GPIO3 · fan &nbsp; GPIO0 · LEDs</span></footer>
+    <details class="setup"><summary>Connection &amp; device notes</summary><div><p>On iPhone, open the HTTPS version of this page in <strong>Bluefy</strong>, enable Bluetooth access, and choose <strong>Torrent-C3</strong>. Chrome with Web Bluetooth also works on supported Android and desktop systems.</p><p>The device retains its last commands after a Bluetooth disconnect. Power cycling resets the fan command to 50% and turns the LEDs off. The fan can briefly run at full speed during boot.</p><p>These controls do not measure airflow or verify filtration. Tach is disconnected. Nearby Bluetooth clients can connect; this prototype has no pairing PIN. Use one controlling browser at a time.</p></div></details>
+  </main>
+  <script>(function (root) {
+  'use strict';
+  const UUID = Object.freeze({
+    service: '6d5a0001-8b6f-4b7a-9a55-c47e2f900001',
+    command: '6d5a0002-8b6f-4b7a-9a55-c47e2f900001',
+    state: '6d5a0003-8b6f-4b7a-9a55-c47e2f900001',
+  });
+  function integer(value, max, label) {
+    if (!Number.isInteger(value) || value < 0 || value > max) throw new Error(`Invalid ${label}`);
+    return value;
+  }
+  function encode(state, sequence) {
+    const bytes = new Uint8Array(20);
+    bytes[0] = 1;
+    bytes[1] = integer(state.fan, 100, 'fan setting');
+    bytes[2] = integer(state.brightness, 25, 'LED brightness');
+    if (!Array.isArray(state.colors) || state.colors.length !== 4) throw new Error('Four LED colors required');
+    state.colors.forEach((color, i) => {
+      if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Invalid LED color');
+      for (let c = 0; c < 3; c++) bytes[4 + i * 3 + c] = parseInt(color.slice(1 + c * 2, 3 + c * 2), 16);
+    });
+    new DataView(bytes.buffer).setUint32(16, integer(sequence, 0xffffffff, 'sequence'), true);
+    return bytes;
+  }
+  function decode(value) {
+    const view = value instanceof DataView ? value : new DataView(value.buffer, value.byteOffset, value.byteLength);
+    if (view.byteLength !== 20 || view.getUint8(0) !== 1 || view.getUint8(1) > 100 ||
+        view.getUint8(2) > 25 || view.getUint8(3) > 1) throw new Error('Incompatible firmware state');
+    const colors = Array.from({length: 4}, (_, i) => '#' + Array.from({length: 3}, (_, c) =>
+      view.getUint8(4 + i * 3 + c).toString(16).padStart(2, '0')).join(''));
+    return {fan: view.getUint8(1), brightness: view.getUint8(2), flags: view.getUint8(3), colors,
+      sequence: view.getUint32(16, true)};
+  }
+  function clone(state) { return {...state, colors: [...state.colors]}; }
+  root.TorrentProtocol = Object.freeze({UUID, encode, decode, clone});
+})(globalThis);
+
+(function (root) {
+  'use strict';
+  const P = root.TorrentProtocol;
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+  async function bounded(promise, ms = 6000) {
+    let timer;
+    try {
+      return await Promise.race([promise, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Bluetooth timed out. Reconnect to read the actual settings.')), ms);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
+  class TorrentConnection {
+    constructor(onDisconnect) {
+      this.device = null;
+      this.command = null;
+      this.status = null;
+      this.epoch = 0;
+      this.onDisconnect = onDisconnect;
+      this.latest = null;
+      this.sequence = 0;
+      this.notification = event => {
+        try { this.latest = P.decode(event.target.value); } catch { /* Read will explain a malformed frame. */ }
+      };
+      this.lost = () => {
+        this.epoch++;
+        this.status?.removeEventListener('characteristicvaluechanged', this.notification);
+        this.command = null;
+        this.status = null;
+        this.latest = null;
+        this.onDisconnect?.();
+      };
+    }
+    async connect() {
+      const epoch = ++this.epoch;
+      if (!root.isSecureContext) throw new Error('Open this app from an HTTPS address in Bluefy.');
+      if (!navigator.bluetooth) throw new Error('Open this app in Bluefy on iPhone or Chrome on Android/desktop.');
+      const device = await navigator.bluetooth.requestDevice({filters: [{services: [P.UUID.service]}]});
+      if (epoch !== this.epoch) throw new Error('Connection canceled.');
+      this.device?.removeEventListener('gattserverdisconnected', this.lost);
+      this.device = device;
+      device.addEventListener('gattserverdisconnected', this.lost);
+      try {
+        const server = await bounded(device.gatt.connect(), 15000);
+        const service = await bounded(server.getPrimaryService(P.UUID.service));
+        const command = await bounded(service.getCharacteristic(P.UUID.command));
+        const status = await bounded(service.getCharacteristic(P.UUID.state));
+        if (epoch !== this.epoch) throw new Error('Connection changed; reconnect.');
+        this.command = command;
+        this.status = status;
+        this.latest = P.decode(await bounded(status.readValue()));
+        this.sequence = this.latest.sequence;
+        status.addEventListener('characteristicvaluechanged', this.notification);
+        try { await bounded(status.startNotifications(), 3000); } catch { /* ACK polling supports older Bluefy versions. */ }
+        return P.clone(this.latest);
+      } catch (error) {
+        this.disconnect();
+        throw error;
+      }
+    }
+    disconnect() {
+      this.epoch++;
+      this.status?.removeEventListener('characteristicvaluechanged', this.notification);
+      const device = this.device;
+      device?.removeEventListener('gattserverdisconnected', this.lost);
+      this.command = null;
+      this.status = null;
+      this.latest = null;
+      if (device?.gatt.connected) device.gatt.disconnect();
+    }
+    async read() {
+      if (!this.status) throw new Error('Connect to Torrent-C3 first.');
+      const epoch = this.epoch;
+      const state = P.decode(await bounded(this.status.readValue()));
+      if (epoch !== this.epoch) throw new Error('Bluetooth disconnected.');
+      this.latest = state;
+      return P.clone(state);
+    }
+    async send(state) {
+      if (!this.command || !this.status) throw new Error('Bluetooth disconnected.');
+      const epoch = this.epoch;
+      const command = this.command;
+      const sequence = this.sequence = (this.sequence + 1) >>> 0;
+      const bytes = P.encode(state, sequence);
+      if (typeof command.writeValueWithResponse === 'function') await bounded(command.writeValueWithResponse(bytes));
+      else await bounded(command.writeValue(bytes)); // Legacy Web Bluetooth in Bluefy.
+      const deadline = Date.now() + 2500;
+      let lastRead = 0;
+      while (Date.now() < deadline) {
+        if (epoch !== this.epoch || !this.status) throw new Error('Bluetooth disconnected.');
+        if (this.latest?.sequence === sequence) {
+          if (this.latest.flags) throw new Error('ESP32 could not apply fan PWM. Check firmware and reconnect.');
+          return P.clone(this.latest);
+        }
+        if (Date.now() - lastRead >= 300) {
+          lastRead = Date.now();
+          await this.read();
+        }
+        await sleep(35);
+      }
+      throw new Error('No confirmation received. Reconnect to read the actual settings.');
+    }
+  }
+  root.TorrentConnection = TorrentConnection;
+})(globalThis);
+
+(function () {
+  'use strict';
+  const P = TorrentProtocol;
+  const $ = id => document.getElementById(id);
+  const tiles = [...document.querySelectorAll('[data-led]')];
+  let desired = {fan:50, brightness:10, colors:Array(4).fill('#000000'), flags:0, sequence:0};
+  let confirmed = null;
+  let mode = 'disconnected';
+  let target = 'all';
+  let generation = 0;
+  let revision = 0;
+  let sentRevision = 0;
+  let sending = false;
+  let debounce;
+  const connection = new TorrentConnection(() => stop('Bluetooth disconnected. The device retains its last settings.'));
+  function notice(message, error = false) {
+    $('notice').textContent = message;
+    $('notice').classList.toggle('error', error);
+  }
+  function render() {
+    const enabled = mode === 'connected' || mode === 'demo';
+    ['fanControls','lightControls','sceneControls'].forEach(id => $(id).disabled = !enabled);
+    $('ledOff').disabled = !enabled;
+    $('connect').disabled = mode === 'connecting';
+    $('demo').disabled = mode === 'connecting';
+    $('connect').textContent = mode === 'connected' ? 'Disconnect' : mode === 'connecting' ? 'Connecting…' : 'Connect device';
+    $('connect').setAttribute('aria-busy', String(mode === 'connecting'));
+    $('demo').textContent = mode === 'demo' ? 'Exit demo' : 'Try demo';
+    $('connectionBadge').textContent = {connected:'Connected',connecting:'Connecting',demo:'Demo · no device',disconnected:'Disconnected'}[mode];
+    $('connectionBadge').classList.toggle('live', mode === 'connected');
+    $('connectionHelp').textContent = mode === 'connected' ? 'Torrent-C3 connected. Changes apply as you adjust.' : mode === 'demo' ? 'Explore the controls. No hardware commands are sent.' : 'Power on your ESP32, then connect to Torrent-C3.';
+    $('fan').value = desired.fan;
+    $('fanValue').innerHTML = `${desired.fan}<span>%</span>`;
+    $('brightness').value = desired.brightness;
+    $('brightnessValue').textContent = `${desired.brightness}%`;
+    $('confirmedFan').textContent = mode === 'demo' ? 'Demo only' : confirmed ? `${confirmed.fan}% PWM` : '—';
+    document.querySelectorAll('[data-fan]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.fan) === desired.fan)));
+    tiles.forEach((tile,i) => {
+      tile.style.setProperty('--led', desired.colors[i]);
+      tile.querySelector('small').textContent = desired.colors[i].toUpperCase();
+      tile.setAttribute('aria-pressed', String(target === i));
+      tile.setAttribute('aria-label', `Edit LED ${i+1}, ${desired.colors[i]}`);
+    });
+    $('allLeds').setAttribute('aria-pressed', String(target === 'all'));
+    $('targetLabel').textContent = target === 'all' ? 'Editing all four' : `Editing LED ${target + 1}`;
+    const color = desired.colors[target === 'all' ? 0 : target];
+    if (document.activeElement !== $('color')) $('color').value = color;
+    const mixed = target === 'all' && !desired.colors.every(c => c === color);
+    $('colorHex').textContent = mixed ? 'Mixed · choose to replace all' : color.toUpperCase();
+  }
+  function stop(message, error = false) {
+    generation++;
+    clearTimeout(debounce);
+    sending = false;
+    mode = 'disconnected';
+    confirmed = null;
+    revision = sentRevision = 0;
+    connection.disconnect();
+    $('syncStatus').textContent = 'No device connected';
+    notice(message, error);
+    render();
+  }
+  function change(update) {
+    if (mode !== 'connected' && mode !== 'demo') return;
+    update(desired);
+    revision++;
+    render();
+    if (mode === 'demo') {
+      $('syncStatus').textContent = 'Demo · changes stay on this screen';
+      return;
+    }
+    $('syncStatus').textContent = 'Applying changes…';
+    clearTimeout(debounce);
+    debounce = setTimeout(flush, 110);
+  }
+  async function flush() {
+    if (sending || mode !== 'connected' || revision === sentRevision) return;
+    const epoch = generation;
+    sending = true;
+    try {
+      while (mode === 'connected' && epoch === generation && sentRevision < revision) {
+        const thisRevision = revision;
+        const applied = await connection.send(P.clone(desired));
+        if (epoch !== generation) return;
+        confirmed = applied;
+        sentRevision = thisRevision;
+        // Preserve a newer local edit while an earlier write is being confirmed.
+        if (revision === thisRevision) desired = P.clone(applied);
+        render();
+      }
+      if (epoch === generation) $('syncStatus').textContent = 'Applied on device · not saved across power loss';
+    } catch (error) {
+      if (epoch === generation) stop(error.message, true);
+    } finally {
+      if (epoch === generation) sending = false;
+    }
+  }
+  $('connect').addEventListener('click', async () => {
+    if (mode === 'connected') { stop('Disconnected. The device retains its last settings.'); return; }
+    if (mode === 'demo') stop('Connecting to hardware…');
+    const epoch = ++generation;
+    mode = 'connecting';
+    notice('Choose Torrent-C3 in the Bluetooth device picker.');
+    render();
+    try {
+      const state = await connection.connect();
+      if (epoch !== generation) return;
+      if (state.flags) throw new Error('The device reported a PWM setup error. Check the firmware before controlling the fan.');
+      desired = P.clone(state);
+      confirmed = P.clone(state);
+      mode = 'connected';
+      revision = sentRevision = 0;
+      notice('Connected. Fan and LED controls are independent; presets change both.');
+      $('syncStatus').textContent = 'Current settings read from device';
+      render();
+    } catch (error) {
+      if (epoch !== generation) return;
+      const message = error.name === 'NotFoundError' ? 'No device selected. Check power and Bluetooth, then connect again.' : error.message;
+      stop(message, error.name !== 'NotFoundError');
+    }
+  });
+  $('demo').addEventListener('click', () => {
+    if (mode === 'demo') { stop('Demo closed. Connect to control your device.'); return; }
+    stop('Demo only. Changes stay on this screen and do not affect hardware.');
+    mode = 'demo';
+    desired = {fan:50,brightness:10,colors:Array(4).fill('#22c5d1'),flags:0,sequence:0};
+    $('syncStatus').textContent = 'Demo · no hardware connected';
+    render();
+  });
+  $('fan').addEventListener('input', event => change(state => state.fan = Number(event.target.value)));
+  $('brightness').addEventListener('input', event => change(state => state.brightness = Number(event.target.value)));
+  document.querySelectorAll('[data-fan]').forEach(button => button.addEventListener('click', () => change(state => state.fan = Number(button.dataset.fan))));
+  tiles.forEach((tile,i) => tile.addEventListener('click', () => { target = i; render(); }));
+  $('allLeds').addEventListener('click', () => { target = 'all'; render(); });
+  function setColor(color) {
+    change(state => {
+      if (target === 'all') state.colors.fill(color);
+      else state.colors[target] = color;
+    });
+  }
+  $('color').addEventListener('input', event => setColor(event.target.value));
+  $('color').addEventListener('change', event => setColor(event.target.value));
+  document.querySelectorAll('[data-color]').forEach(button => button.addEventListener('click', () => setColor(button.dataset.color)));
+  $('ledOff').addEventListener('click', () => change(state => state.colors.fill('#000000')));
+  const scenes = {cool:[40,'#22c5d1'], warm:[60,'#ffb62e'], white:[80,'#ffffff']};
+  document.querySelectorAll('[data-scene]').forEach(button => button.addEventListener('click', () => {
+    const [fan,color] = scenes[button.dataset.scene];
+    change(state => { state.fan = fan; state.brightness = 10; state.colors.fill(color); });
+    target = 'all';
+    render();
+  }));
+  render();
+})();
+</script>
+</body>
+</html>
