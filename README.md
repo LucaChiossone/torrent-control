@@ -1,6 +1,6 @@
 # Torent Control
 
-[Open the control app](https://lucachiossone.github.io/torent-control/)
+[Open the control app](https://lucachiossone.github.io/torrent-control/)
 
 A standalone Web Bluetooth app for the Torent ESP32-C3 prototype. Open the live HTTPS address in **Bluefy on iPhone**, tap **Connect device**, and choose **Torent-C3**. The matching ESP32 firmware must already be flashed.
 
