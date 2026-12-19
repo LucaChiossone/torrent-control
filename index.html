@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#164d68">
-  <meta name="description" content="Bluetooth controls for the Torrent fan and four NeoPixels.">
-  <title>Torrent · Device control</title>
+  <meta name="description" content="Bluetooth controls for the Torent fan and four NeoPixels.">
+  <title>Torent · Device control</title>
   <style>:root {
   --color-primary:#164d68; --color-primary-hover:#103c53; --color-background:#eaf0f4;
   --color-surface:#ffffff; --color-text:#193141; --color-muted:#526775;
@@ -95,11 +95,11 @@ footer { display:flex; justify-content:space-between; gap:16px; color:var(--colo
   <a class="skip" href="#controls">Skip to controls</a>
   <main>
     <header class="masthead">
-      <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 11h19c10 0 10 12 2 12h-7M4 20h8M4 29h20c8 0 8-9 2-9"/></svg><div><span class="eyebrow">Device control</span><h1>Torrent</h1></div></div>
+      <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 11h19c10 0 10 12 2 12h-7M4 20h8M4 29h20c8 0 8-9 2-9"/></svg><div><span class="eyebrow">Device control</span><h1>Torent</h1></div></div>
       <span class="connection-badge" id="connectionBadge">Disconnected</span>
     </header>
     <section class="connection-panel" aria-labelledby="connectHeading">
-      <div><h2 id="connectHeading">Your controls, over Bluetooth.</h2><p id="connectionHelp">Power on your ESP32, then connect to Torrent-C3.</p></div>
+      <div><h2 id="connectHeading">Your controls, over Bluetooth.</h2><p id="connectionHelp">Power on your ESP32, then connect to Torent-C3.</p></div>
       <div class="connection-actions"><button id="connect" class="button primary">Connect device</button><button id="demo" class="button secondary">Try demo</button></div>
     </section>
     <div class="notice" id="notice" role="status" aria-live="polite">Connect in Bluefy to control your device. Demo changes stay on this screen.</div>
@@ -142,7 +142,7 @@ footer { display:flex; justify-content:space-between; gap:16px; color:var(--colo
       <fieldset id="sceneControls" disabled><legend class="sr-only">Combined presets</legend><div class="scene-grid"><button data-scene="cool"><i style="--swatch:#22c5d1"></i><span>Cool<strong>40% fan · teal</strong></span><span aria-hidden="true">↗</span></button><button data-scene="warm"><i style="--swatch:#ffb62e"></i><span>Warm<strong>60% fan · amber</strong></span><span aria-hidden="true">↗</span></button><button data-scene="white"><i style="--swatch:#ffffff"></i><span>White<strong>80% fan · white</strong></span><span aria-hidden="true">↗</span></button></div></fieldset>
     </section>
     <footer><span id="syncStatus" role="status" aria-live="polite">No device connected</span><span>GPIO3 · fan &nbsp; GPIO0 · LEDs</span></footer>
-    <details class="setup"><summary>Connection &amp; device notes</summary><div><p>On iPhone, open the HTTPS version of this page in <strong>Bluefy</strong>, enable Bluetooth access, and choose <strong>Torrent-C3</strong>. Chrome with Web Bluetooth also works on supported Android and desktop systems.</p><p>The device retains its last commands after a Bluetooth disconnect. Power cycling resets the fan command to 50% and turns the LEDs off. The fan can briefly run at full speed during boot.</p><p>These controls do not measure airflow or verify filtration. Tach is disconnected. Nearby Bluetooth clients can connect; this prototype has no pairing PIN. Use one controlling browser at a time.</p></div></details>
+    <details class="setup"><summary>Connection &amp; device notes</summary><div><p>On iPhone, open the HTTPS version of this page in <strong>Bluefy</strong>, enable Bluetooth access, and choose <strong>Torent-C3</strong>. Chrome with Web Bluetooth also works on supported Android and desktop systems.</p><p>The device retains its last commands after a Bluetooth disconnect. Power cycling resets the fan command to 50% and turns the LEDs off. The fan can briefly run at full speed during boot.</p><p>These controls do not measure airflow or verify filtration. Tach is disconnected. Nearby Bluetooth clients can connect; this prototype has no pairing PIN. Use one controlling browser at a time.</p></div></details>
   </main>
   <script>(function (root) {
   'use strict';
@@ -178,12 +178,12 @@ footer { display:flex; justify-content:space-between; gap:16px; color:var(--colo
       sequence: view.getUint32(16, true)};
   }
   function clone(state) { return {...state, colors: [...state.colors]}; }
-  root.TorrentProtocol = Object.freeze({UUID, encode, decode, clone});
+  root.TorentProtocol = Object.freeze({UUID, encode, decode, clone});
 })(globalThis);
 
 (function (root) {
   'use strict';
-  const P = root.TorrentProtocol;
+  const P = root.TorentProtocol;
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   async function bounded(promise, ms = 6000) {
     let timer;
@@ -193,7 +193,7 @@ footer { display:flex; justify-content:space-between; gap:16px; color:var(--colo
       })]);
     } finally { clearTimeout(timer); }
   }
-  class TorrentConnection {
+  class TorentConnection {
     constructor(onDisconnect) {
       this.device = null;
       this.command = null;
@@ -252,7 +252,7 @@ footer { display:flex; justify-content:space-between; gap:16px; color:var(--colo
       if (device?.gatt.connected) device.gatt.disconnect();
     }
     async read() {
-      if (!this.status) throw new Error('Connect to Torrent-C3 first.');
+      if (!this.status) throw new Error('Connect to Torent-C3 first.');
       const epoch = this.epoch;
       const state = P.decode(await bounded(this.status.readValue()));
       if (epoch !== this.epoch) throw new Error('Bluetooth disconnected.');
@@ -284,12 +284,12 @@ footer { display:flex; justify-content:space-between; gap:16px; color:var(--colo
       throw new Error('No confirmation received. Reconnect to read the actual settings.');
     }
   }
-  root.TorrentConnection = TorrentConnection;
+  root.TorentConnection = TorentConnection;
 })(globalThis);
 
 (function () {
   'use strict';
-  const P = TorrentProtocol;
+  const P = TorentProtocol;
   const $ = id => document.getElementById(id);
   const tiles = [...document.querySelectorAll('[data-led]')];
   let desired = {fan:50, brightness:10, colors:Array(4).fill('#000000'), flags:0, sequence:0};
@@ -301,7 +301,7 @@ footer { display:flex; justify-content:space-between; gap:16px; color:var(--colo
   let sentRevision = 0;
   let sending = false;
   let debounce;
-  const connection = new TorrentConnection(() => stop('Bluetooth disconnected. The device retains its last settings.'));
+  const connection = new TorentConnection(() => stop('Bluetooth disconnected. The device retains its last settings.'));
   function notice(message, error = false) {
     $('notice').textContent = message;
     $('notice').classList.toggle('error', error);
@@ -317,7 +317,7 @@ footer { display:flex; justify-content:space-between; gap:16px; color:var(--colo
     $('demo').textContent = mode === 'demo' ? 'Exit demo' : 'Try demo';
     $('connectionBadge').textContent = {connected:'Connected',connecting:'Connecting',demo:'Demo · no device',disconnected:'Disconnected'}[mode];
     $('connectionBadge').classList.toggle('live', mode === 'connected');
-    $('connectionHelp').textContent = mode === 'connected' ? 'Torrent-C3 connected. Changes apply as you adjust.' : mode === 'demo' ? 'Explore the controls. No hardware commands are sent.' : 'Power on your ESP32, then connect to Torrent-C3.';
+    $('connectionHelp').textContent = mode === 'connected' ? 'Torent-C3 connected. Changes apply as you adjust.' : mode === 'demo' ? 'Explore the controls. No hardware commands are sent.' : 'Power on your ESP32, then connect to Torent-C3.';
     $('fan').value = desired.fan;
     $('fanValue').innerHTML = `${desired.fan}<span>%</span>`;
     $('brightness').value = desired.brightness;
@@ -389,7 +389,7 @@ footer { display:flex; justify-content:space-between; gap:16px; color:var(--colo
     if (mode === 'demo') stop('Connecting to hardware…');
     const epoch = ++generation;
     mode = 'connecting';
-    notice('Choose Torrent-C3 in the Bluetooth device picker.');
+    notice('Choose Torent-C3 in the Bluetooth device picker.');
     render();
     try {
       const state = await connection.connect();
