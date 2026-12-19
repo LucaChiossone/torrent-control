@@ -1,8 +1,8 @@
-# Torrent Control
+# Torent Control
 
-[Open the control app](https://lucachiossone.github.io/torrent-control/)
+[Open the control app](https://lucachiossone.github.io/torent-control/)
 
-A standalone Web Bluetooth app for the Torrent ESP32-C3 prototype. Open the live HTTPS address in **Bluefy on iPhone**, tap **Connect device**, and choose **Torrent-C3**. The matching ESP32 firmware must already be flashed.
+A standalone Web Bluetooth app for the Torent ESP32-C3 prototype. Open the live HTTPS address in **Bluefy on iPhone**, tap **Connect device**, and choose **Torent-C3**. The matching ESP32 firmware must already be flashed.
 
 ## Controls
 
